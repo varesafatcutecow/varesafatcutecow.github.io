@@ -1,0 +1,28 @@
+name: Publish single-file world
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch self-contained world from delivery URL
+        run: |
+          curl -fsSL --retry 3 --max-time 120 -o index.html "https://aka.doubaocdn.com/s/PiUR8cuHOw"
+          test "$(wc -c < index.html)" -eq 966887
+          echo "3f1e5b630aa8f31d6ff9bd090699b0159fb75dfdd8e75459e324d904e2897484  index.html" | sha256sum -c -
+          touch .nojekyll
+      - name: Commit world into site repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html .nojekyll
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "publish: single-file world $(wc -c < index.html) bytes"; git push; fi
